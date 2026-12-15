@@ -1,24 +1,28 @@
-## Axia Traductor 3.3 (20261103)
+## Axia Traductor 3.4 (20261215)
 
-Corrección de la cabecera en la traducción a Fagor 8035 / 8037.
+El graficador muestra por defecto solo la trayectoria; la simulación del
+desbaste pasa a ser opcional.
 
-### Traductor
+### Graficador
 
-- La línea de cabecera termina en `%NOMBRE,MX--,`: desde la 3.0 se le pegaba
-  un `;` cuando el programa no traía el encabezado del generador
-  (`%00001,MX--,;`), y con encabezado la última línea de comentarios quedaba
-  `;;`.
-- Si la línea del `%` original trae un comentario, ya no entra en el nombre
-  del programa: el nombre toma solo el número y el comentario pasa a una
-  línea propia con `;`.
-
-Los cambios de la 3.2 (simulador de pieza, medición, vista 3D, logo) y de la
-3.1 (dirección del puente FANUC leída de `ab.ini` en cada envío) están en
-las notas de esos releases.
+- La simulación del material que se va quitando es ahora una opción del menú
+  `Graficador`: "Simular el desbaste (aproximado)". Viene apagada, también en
+  las PC que la tenían encendida con una versión anterior, y después recuerda
+  lo que elija cada usuario. Es aproximada porque no se conoce la geometría
+  real de cada herramienta.
+- Corregido el desbaste interior: en los programas que no traen las medidas
+  del tubo en el encabezado, esas pasadas no quitaban material. El diámetro
+  interior se estima ahora a partir de la pasada interior más chica.
+- "Medidas del tubo..." permite cargar a mano los diámetros exterior e
+  interior para el programa abierto. Solo cambia el dibujo: el programa no se
+  modifica.
+- Si el tubo es estimado, la barra de estado muestra las medidas usadas.
+- El aviso "rápido dentro del material" sale de la simulación: aparece solo
+  con la simulación o la vista 3D activas.
 
 ### Instalación
 
-Descomprimir `traductor-windows-3.3.zip` sobre la carpeta de la versión
+Descomprimir `traductor-windows-3.4.zip` sobre la carpeta de la versión
 anterior. `machines.json`, `templates.json` y `tools.json` se conservan.
 
 Verificar siempre el programa convertido antes de ejecutarlo en un torno.

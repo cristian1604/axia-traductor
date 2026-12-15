@@ -4,8 +4,8 @@
 // Único lugar donde se define la versión de la aplicación.
 // APP_VERSION es el número que compara "Comprobar actualizaciones" con el
 // version.json publicado; APP_VERSION_NAME es el del release en GitHub.
-#define APP_VERSION       20261103
-#define APP_VERSION_DATE  "03-11-2026"
-#define APP_VERSION_NAME  "3.3"
+#define APP_VERSION       20261215
+#define APP_VERSION_DATE  "15-12-2026"
+#define APP_VERSION_NAME  "3.4"
 
 #endif
