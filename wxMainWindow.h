@@ -49,8 +49,11 @@ private:
 	CncPath plot_path;
 	std::vector<CncMessage> plot_messages;   // del intérprete y de la simulación de la pieza
 	bool status_has_plot_message;
-	wxMenuItem *m_menuPlotShow, *m_menuPlotRight, *m_menuPlotBelow, *m_menuPlotRapids, *m_menuPlotStock, *m_menuPlot3D;
+	CncStock manual_tube;   // tubo cargado a mano para el programa abierto (no válido: el del programa)
+	wxMenuItem *m_menuPlotShow, *m_menuPlotRight, *m_menuPlotBelow, *m_menuPlotRapids, *m_menuPlotStock, *m_menuPlotTube, *m_menuPlot3D;
 	void plotStock(wxCommandEvent &event);
+	void plotTube(wxCommandEvent &event);
+	void updateTubeMenu();
 	void plotView3D(wxCommandEvent &event);
 	void plotClearDims(wxCommandEvent &event);
 	void buildPlotMenu();

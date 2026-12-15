@@ -92,6 +92,9 @@ cursor=0:0
 path=wxTurnView3D.cpp
 cursor=0:0
 [source]
+path=wxTubeDialog.cpp
+cursor=0:0
+[source]
 path=Translator.cpp
 cursor=43:46
 [source]
@@ -189,6 +192,9 @@ path=wxPlotPanel.h
 cursor=0:0
 [header]
 path=wxTurnView3D.h
+cursor=0:0
+[header]
+path=wxTubeDialog.h
 cursor=0:0
 [header]
 path=wxImageUtils.h

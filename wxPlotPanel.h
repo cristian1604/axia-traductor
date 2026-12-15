@@ -72,11 +72,14 @@ public:
 
 	// Simulación de la pieza (sección con material). La completa sirve para
 	// los avisos y la que corresponde a la línea actual es la que se dibuja.
+	// Apagada, el dibujo 2D muestra solo la trayectoria, sin el tubo; la vista
+	// 3D no depende de esta opción, porque sin la pieza no tendría qué mostrar.
 	void SetShowStock(bool show);
 	bool GetShowStock() const { return m_show_stock; }
 	void SetToolTable(const ToolTable &tools);
 	const TurnStock &GetFullStock() const { return m_full_stock; }
-	bool HasStock() const { return m_show_stock && m_stock_def.valid(); }
+	const StockDefinition &GetStockDefinition() const { return m_stock_def; }
+	bool HasStock() const { return (m_show_stock || m_mode3d) && m_stock_def.valid(); }
 
 	// Cotas medidas
 	const std::vector<PlotDimension> &GetDimensions() const { return m_dims; }

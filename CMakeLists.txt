@@ -67,6 +67,7 @@ set(APP_SOURCES
 	ToolsFile.cpp
 	wxPlotPanel.cpp
 	wxTurnView3D.cpp
+	wxTubeDialog.cpp
 	Translator.cpp
 	TranslatorCore.cpp
 	Renumber.cpp

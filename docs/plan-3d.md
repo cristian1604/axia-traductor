@@ -107,3 +107,19 @@ ganancia más inmediata y vale por sí sola.
 - Cotas medidas: ΔX en diámetro primero y en radio entre paréntesis.
 - Tras el tronzado se muestra solo la pieza (configurable más adelante).
 - Proyecto en C++17 por Clipper2.
+
+## Cambios tras el uso en planta (15-12-2026)
+
+- Producción informó que el desbaste no siempre se ve bien y termina
+  confundiendo. La simulación en el 2D pasa a ser una opción apagada por
+  defecto: "Simular el desbaste (aproximado)". La clave de `settings.json` es
+  nueva (`plot_simulate_stock`) porque la anterior había quedado guardada como
+  encendida en todas las PC. La vista 3D no depende de ella.
+- Causa encontrada: sin encabezado, el interior del tubo se tomaba del fondo
+  del tronzado, que es el agujero ya terminado, y el desbaste interior no
+  quitaba nada. Ahora es lo menor entre ese fondo y la pasada interior más
+  chica en sentido Z menos 1 mm de radio. En P05A da X69,68 contra X70 reales.
+- "Medidas del tubo..." carga los diámetros a mano para el programa abierto
+  (`wxTubeDialog`); pisan a los del encabezado y no se escriben en el programa.
+- Siguen pendientes: aviso de pasadas en vacío y resaltar lo que arranca la
+  línea actual.

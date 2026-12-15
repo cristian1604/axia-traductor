@@ -61,9 +61,11 @@ struct StockDefinition {
 };
 
 // Bruto a partir del programa: diámetros del encabezado o, sin encabezado,
-// estimados: exterior un poco mayor que el mayor avance, interior el fondo del
-// tronzado (que siempre atraviesa la pared) o un poco menor que el menor
-// avance. Largo de la pieza del encabezado o de los avances.
+// estimados: exterior un poco mayor que el mayor avance; interior, lo menor entre
+// el fondo del tronzado (que siempre atraviesa la pared) y un poco menos que la
+// pasada interior más chica, o un poco menor que el menor avance si no hay
+// ninguno de los dos. Largo de la pieza del encabezado o de los avances.
+// Un tubo cargado a mano se pasa en path.stock, como si viniera del encabezado.
 StockDefinition stock_from_path(const CncPath &path, const ToolTable &tools);
 
 typedef std::vector<CncPoint> Ring;   // polígono cerrado en (z, r)

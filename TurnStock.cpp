@@ -407,16 +407,24 @@ StockDefinition stock_from_path(const CncPath &path, const ToolTable &tools) {
 		s.deduced = true;
 		s.outer_diameter = 2 * (b.rmax + 1);
 		s.inner_diameter = (b.rmin > 1) ? 2 * (b.rmin - 1) : 0;
-		// El tronzado llega hasta el interior del tubo: su fondo es el mejor dato
-		double cut_r = -1;
+		// El tronzado llega hasta el interior del tubo, pero si la pieza lleva
+		// desbaste interior ese fondo es el agujero ya terminado: el del tubo es
+		// menor que la pasada interior más chica en sentido Z.
+		double inner_r = -1;
 		for (size_t k = 0; k < path.segments.size(); ++k) {
 			const CncSegment &seg = path.segments[k];
-			if (seg.kind == SEG_RAPID || seg.unresolved || tools.get(seg.tool).role != TOOL_CUTOFF) continue;
-			if (std::fabs(seg.to.z - seg.from.z) < EPS && seg.to.r < seg.from.r - EPS) {
-				if (cut_r < 0 || seg.to.r < cut_r) cut_r = seg.to.r;
+			if (seg.kind == SEG_RAPID || seg.unresolved) continue;
+			ToolRole role = tools.get(seg.tool).role;
+			double dz = seg.to.z - seg.from.z, dr = seg.to.r - seg.from.r;
+			double r = -1;
+			if (role == TOOL_CUTOFF && std::fabs(dz) < EPS && dr < -EPS) {
+				r = seg.to.r;
+			} else if (role == TOOL_INTERNAL && !seg.is_arc() && seg.to.z < s.z_face && dz < -EPS && -dz > std::fabs(dr)) {
+				r = std::max(0.0, std::min(seg.from.r, seg.to.r) - 1);   // 1 mm de radio, como el exterior
 			}
+			if (r >= 0 && (inner_r < 0 || r < inner_r)) inner_r = r;
 		}
-		if (cut_r >= 0) s.inner_diameter = 2 * cut_r;
+		if (inner_r >= 0) s.inner_diameter = 2 * inner_r;
 	} else {
 		return s;   // sin nada que simular
 	}

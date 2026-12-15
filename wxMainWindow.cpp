@@ -20,6 +20,7 @@
 #include "AppPaths.h"
 #include "Sender.h"
 #include "wxSendWindow.h"
+#include "wxTubeDialog.h"
 #include "wxImageUtils.h"
 #include "ToolsFile.h"
 #include <wx/iconbndl.h>
@@ -160,6 +161,7 @@ void wxMainWindow::splitterFirstIdle(wxIdleEvent &event) {
 
 void wxMainWindow::showProgram(const wxString &program, int standard) {
 	syntax_version = standard;
+	manual_tube = CncStock();   // el tubo cargado a mano era del programa anterior
 	m_syntax_slection->SetSelection(standard == FAGOR_8025 ? 0 : 1);
 	m_editor->SetStandard(standard);
 	m_editor->SetProgram(program, true);
@@ -456,6 +458,7 @@ void wxMainWindow::copy_program_clipboard( wxCommandEvent& event )  {
 void wxMainWindow::paste_program_clipboard( wxCommandEvent& event )  {
 	if (!confirmDiscard(wxT("reemplazar el programa"))) return;
 	if (readClipboardText(text_program)) {
+		manual_tube = CncStock();
 		m_editor->SetText(text_program);
 		m_editor->SetFocus();
 	}
@@ -702,9 +705,11 @@ void wxMainWindow::buildPlotMenu() {
 	m_menuPlotBelow = menu->AppendRadioItem(wxID_ANY, wxT("Debajo del editor"));
 	menu->AppendSeparator();
 	m_menuPlotRapids = menu->AppendCheckItem(wxID_ANY, wxString::FromUTF8("Dibujar los rápidos"));
-	m_menuPlotStock = menu->AppendCheckItem(wxID_ANY, wxT("Mostrar la pieza"));
 	m_menuPlot3D = menu->AppendCheckItem(wxID_ANY, wxT("Vista 3D\tCTRL+3"));
 	wxMenuItem *fit = menu->Append(wxID_ANY, wxT("Encuadrar la pieza\tCTRL+E"));
+	menu->AppendSeparator();
+	m_menuPlotStock = menu->AppendCheckItem(wxID_ANY, wxT("Simular el desbaste (aproximado)"));
+	m_menuPlotTube = menu->Append(wxID_ANY, wxT("Medidas del tubo..."));
 	menu->AppendSeparator();
 	wxMenuItem *clear = menu->Append(wxID_ANY, wxT("Borrar las cotas medidas"));
 	m_menubar1->Insert(m_menubar1->GetMenuCount() - 1, menu, wxT("&Graficador"));   // antes de Ayuda
@@ -713,6 +718,7 @@ void wxMainWindow::buildPlotMenu() {
 	Bind(wxEVT_MENU, &wxMainWindow::plotLayoutChanged, this, m_menuPlotBelow->GetId());
 	Bind(wxEVT_MENU, &wxMainWindow::plotRapids, this, m_menuPlotRapids->GetId());
 	Bind(wxEVT_MENU, &wxMainWindow::plotStock, this, m_menuPlotStock->GetId());
+	Bind(wxEVT_MENU, &wxMainWindow::plotTube, this, m_menuPlotTube->GetId());
 	Bind(wxEVT_MENU, &wxMainWindow::plotView3D, this, m_menuPlot3D->GetId());
 	Bind(wxEVT_MENU, &wxMainWindow::plotFit, this, fit->GetId());
 	Bind(wxEVT_MENU, &wxMainWindow::plotClearDims, this, clear->GetId());
@@ -732,8 +738,9 @@ void wxMainWindow::plotView3D(wxCommandEvent &event) {
 		settings.plot_visible = true;
 		applyPlotLayout();
 		savePlotSettings();
-		updatePlot();
 	}
+	updateTubeMenu();
+	updatePlot();   // la 3D simula la pieza aunque en el 2D esté apagada: cambian los avisos
 }
 
 void wxMainWindow::plotStock(wxCommandEvent &event) {
@@ -743,6 +750,23 @@ void wxMainWindow::plotStock(wxCommandEvent &event) {
 		m_plot->SetShowStock(settings.plot_stock);
 		updatePlot();
 	}
+	updateTubeMenu();
+}
+
+// Las medidas del tubo solo intervienen con la pieza simulada a la vista
+void wxMainWindow::updateTubeMenu() {
+	m_menuPlotTube->Enable(settings.plot_visible && (settings.plot_stock || settings.plot_3d));
+}
+
+// Tubo en bruto cargado a mano, para los programas que no lo traen en el
+// encabezado. Vale para el programa abierto y no se escribe en él.
+void wxMainWindow::plotTube(wxCommandEvent &event) {
+	updatePlot();   // por si hay una edición todavía sin interpretar
+	wxTubeDialog dlg(this, m_plot->GetStockDefinition(), manual_tube.valid());
+	if (dlg.ShowModal() != wxID_OK) return;
+	manual_tube = dlg.GetTube();
+	updatePlot();
+	m_plot->FitToPath();
 }
 
 void wxMainWindow::plotClearDims(wxCommandEvent &event) {
@@ -764,6 +788,7 @@ void wxMainWindow::applyPlotLayout() {
 	m_plot->SetShowStock(settings.plot_stock);
 	m_plot->SetView3D(settings.plot_3d && settings.plot_visible);
 	m_menuPlot3D->Check(m_plot->GetView3D());
+	updateTubeMenu();
 	if (m_plotSplitter->IsSplit()) m_plotSplitter->Unsplit(m_plotPanel);
 	if (!settings.plot_visible) return;
 	wxSize sz = m_plotSplitter->GetClientSize();
@@ -783,6 +808,7 @@ void wxMainWindow::updatePlot() {
 	if (!plotVisible()) return;
 	wxCharBuffer raw = m_editor->GetTextRaw();
 	plot_path = interpret_cnc(std::string(raw.data(), raw.length()), syntax_version);
+	if (manual_tube.valid()) plot_path.stock = manual_tube;
 	m_plot->SetPath(plot_path);
 	m_plot->SetCurrentLine(m_editor->GetCurrentLine());
 
@@ -799,6 +825,9 @@ void wxMainWindow::updatePlot() {
 	if (m_plot->HasStock()) summary += stock.cut_off ? wxT(", pieza tronzada") : wxT(", pieza sin tronzar");
 	if (!errors.empty()) summary += wxString::Format(wxT(", %d errores"), (int) errors.size());
 	if (!warnings.empty()) summary += wxString::Format(wxT(", %d avisos"), (int) warnings.size());
+	// Al final: si no entra en la barra de estado, que se corte esto y no los errores
+	const StockDefinition &tube = m_plot->GetStockDefinition();
+	if (m_plot->HasStock() && tube.deduced) summary += wxString::Format(wxT(", tubo estimado X%g / X%g"), tube.outer_diameter, tube.inner_diameter);
 	m_statusBar->SetStatusText(summary, 1);
 }
 

@@ -143,9 +143,8 @@ con un paso que depende de la cantidad de líneas (10, 5, 2 o 1), y los saltos
 
 `Graficador → Mostrar graficador` (F6) abre junto al editor, a la derecha o
 debajo según se elija en el mismo menú, el dibujo de la trayectoria del
-programa: rápidos punteados, avances continuos, arcos, líneas de referencia
-del encabezado (`#DN`, `#DA`, `#HN`, `#HA`) y la sección del tubo en bruto
-(`#ODR`, `#IDR`). X se muestra en diámetro. El dibujo sigue al cursor del
+programa: rápidos punteados, avances continuos, arcos y líneas de referencia
+del encabezado (`#DN`, `#DA`, `#HN`, `#HA`). X se muestra en diámetro. El dibujo sigue al cursor del
 editor: el tramo de la línea actual se resalta y lo posterior se atenúa. Las
 líneas con errores o avisos del intérprete quedan marcadas en el editor y su
 mensaje aparece en la barra de estado al pasar por ellas. Rueda: zoom sobre
@@ -154,21 +153,28 @@ encuadrar. Se actualiza solo al editar. Interpreta 8025, 8035/8037 y FANUC
 (`CncPath.cpp`); los ciclos fijos y las cotas paramétricas se marcan como no
 soportados. La disposición y el estado se recuerdan en `settings.json`.
 
-Con "Mostrar la pieza" dibuja además la sección de la pieza que va quedando
+"Simular el desbaste (aproximado)" viene apagada y la activa cada usuario:
+dibuja además el tubo en bruto y la sección de la pieza que va quedando
 hasta la línea actual (`TurnStock.cpp`, booleanas de polígonos exactas con
-Clipper2): el bruto sale del encabezado del generador (`#ODR`/`#IDR` o la
-línea `T4 70 110`) o se estima; las herramientas se modelan por su función
+Clipper2). Es aproximada porque no se conoce la geometría real de cada
+herramienta. El tubo sale del encabezado del generador (`#ODR`/`#IDR` o la
+línea `T4 70 110`); si el programa no lo trae se estima (el interior, a partir
+de la pasada interior más chica o del fondo del tronzado, lo que sea menor) y
+la barra de estado lo avisa. "Medidas del tubo..." permite cargar los
+diámetros a mano para el programa abierto, sin modificarlo. Las herramientas se modelan por su función
 según la convención del taller (T1, T4 y T5 corte; T2 exterior; T3, T7 y
 correctores 21 a 29 interior; T6 y T8 a T19 angostas de punta redonda para
 ranurado frontal, respetando G41/G42), sin cargar catálogos; las ranuras
 hechas con cuchilla se dibujan con un ancho supuesto de 3 mm y se marcan. Tras el tronzado queda
 solo la pieza. Un rápido que atraviesa material se marca como error en el
-editor. Para medir: el puntero se engancha a los vértices del perfil y
+editor (solo con la simulación o la vista 3D activas). Para medir: el puntero
+se engancha a los vértices del perfil (sin simulación, a los de la trayectoria) y
 muestra sus X y Z; un clic fija un punto y el segundo deja una cota con ΔX
 en diámetro y en radio, ΔZ y distancia. Retroceso borra la última cota y
 Escape todas.
 
-"Vista 3D" (Ctrl+3) muestra la pieza girada alrededor del eje con OpenGL de
+"Vista 3D" (Ctrl+3) muestra la pieza simulada, aunque el desbaste esté apagado
+en el dibujo 2D, girada alrededor del eje con OpenGL de
 función fija (`wxTurnView3D.cpp`, corre en cualquier PC): en corte, con la
 mitad de adelante quitada y las caras de la sección a la vista, siguiendo
 también la línea del cursor. Arrastrar orbita, el botón derecho desplaza, la

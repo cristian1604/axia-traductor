@@ -90,7 +90,7 @@ void wxPlotPanel::SetPath(const CncPath &path) {
 	bool had = !m_path.segments.empty();
 	m_path = path;
 	m_stock_def = stock_from_path(m_path, m_tools);
-	m_full_stock = (m_show_stock && m_stock_def.valid()) ? simulate_stock(m_path, m_stock_def, m_tools, -1) : TurnStock();
+	m_full_stock = HasStock() ? simulate_stock(m_path, m_stock_def, m_tools, -1) : TurnStock();
 	m_stock_line = -2;
 	RecomputeStock();
 	if (!had) FitToPath();
@@ -108,6 +108,7 @@ void wxPlotPanel::SetShowStock(bool show) {
 	if (show == m_show_stock) return;
 	m_show_stock = show;
 	SetPath(m_path);   // recalcula la simulación completa y la parcial
+	if (!m_user_view) FitToPath();   // el tubo entra o sale del encuadre
 }
 
 void wxPlotPanel::SetToolTable(const ToolTable &tools) {
@@ -117,7 +118,7 @@ void wxPlotPanel::SetToolTable(const ToolTable &tools) {
 
 // Sección hasta la línea actual (o completa). La completa ya está calculada.
 void wxPlotPanel::RecomputeStock() {
-	if (!m_show_stock || !m_stock_def.valid()) {
+	if (!HasStock()) {
 		m_stock = TurnStock();
 		m_stock_line = -2;
 	} else if (m_stock_line != m_current) {
@@ -141,7 +142,9 @@ void wxPlotPanel::SetView3D(bool on) {
 		m_view3d->SetColours(m_colours);
 		m_view3d->SetSize(GetClientSize());
 	}
+	bool simulated = HasStock();
 	m_mode3d = on && m_view3d;
+	if (HasStock() != simulated) SetPath(m_path);   // la 3D necesita la pieza aunque el 2D no la muestre
 	if (m_view3d) m_view3d->Show(m_mode3d);
 	UpdateView3D();
 	Refresh();
@@ -207,7 +210,7 @@ void wxPlotPanel::FitToPath() {
 	wxSize sz = GetClientSize();
 	if (sz.x <= 0 || sz.y <= 0) return;
 	CncBounds b = m_path.feed_bounds();
-	if (m_stock_def.valid()) {
+	if (m_show_stock && m_stock_def.valid()) {
 		b.add(m_stock_def.z_face, m_stock_def.outer_diameter / 2);
 		b.add(m_stock_def.z_end, m_stock_def.inner_diameter / 2);
 	}
@@ -424,7 +427,7 @@ void wxPlotPanel::OnPaint(wxPaintEvent &event) {
 
 // Bruto (tenue) y, sobre él, el material que queda hasta la línea actual
 void wxPlotPanel::DrawStock(wxGraphicsContext *gc) {
-	if (!m_stock_def.valid()) return;
+	if (!m_show_stock || !m_stock_def.valid()) return;
 	double u0, v0, u1, v1;
 	ToScreen(m_stock_def.z_end, m_stock_def.outer_diameter / 2, u0, v0);
 	ToScreen(m_stock_def.z_face, m_stock_def.inner_diameter / 2, u1, v1);
@@ -432,7 +435,7 @@ void wxPlotPanel::DrawStock(wxGraphicsContext *gc) {
 	gc->SetPen(gc->CreatePen(wxGraphicsPenInfo(m_colours.stock_edge).Width(LineWidth(1)).Style(wxPENSTYLE_SHORT_DASH)));
 	gc->DrawRectangle(u0, v0, u1 - u0, v1 - v0);
 
-	if (!m_show_stock || m_stock.rings.empty()) return;
+	if (m_stock.rings.empty()) return;
 	wxGraphicsPath section = gc->CreatePath();
 	for (size_t k = 0; k < m_stock.rings.size(); ++k) {
 		const Ring &ring = m_stock.rings[k];

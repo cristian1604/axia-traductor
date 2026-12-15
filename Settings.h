@@ -30,7 +30,7 @@ struct s_Settings {
 	int  plot_sash_right;    // posición del divisor en píxeles lógicos (0 = automática)
 	int  plot_sash_below;
 	bool plot_rapids;        // dibujar los rápidos
-	bool plot_stock;         // simular y dibujar la pieza (sección con material)
+	bool plot_stock;         // simular el desbaste en el dibujo 2D (aproximado; apagado por defecto)
 	bool plot_3d;            // vista 3D en lugar del dibujo 2D
 };
 

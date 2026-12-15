@@ -246,6 +246,49 @@ int main(int argc, char **argv) {
 		CHECK(!parse_tool_table("esto no es json", custom, &err));
 	}
 
+	// 13. Bruto estimado con desbaste interior: el agujero sale de la pasada interior más
+	//     chica, no del fondo del tronzado, que es el agujero ya terminado. Si no, las
+	//     pasadas de desbaste interior van por el aire y no quitan nada.
+	{
+		const char *text =
+			"%1\nN10 T0.02\nN20 G00 X37 Z1.5\nN30 G01 Z-7\nN40 X38\nN50 G00 Z30\n"
+			"N60 T0.03\nN70 G00 X19\nN80 Z1.5\nN90 G01 Z-6.9\nN100 G00 Z30\n"          // desbaste interior X19 (línea 9)
+			"N110 G00 X24\nN120 Z1.5\nN130 G01 Z-6.5\nN140 X21 Z-6.7\nN150 G00 Z30\n"  // terminación X24 (línea 14)
+			"N160 T0.01\nN170 G00 X38\nN180 Z-5.8\nN190 G01 X23\nN200 G00 X50\n";        // corte hasta X23
+		CncPath p = interpret_cnc(text, FAGOR_8025);
+		StockDefinition st = stock_from_path(p, tools);
+		CHECK(st.valid()); CHECK(st.deduced);
+		CHECK_NEAR(st.inner_diameter, 17);    // pasada a X19 menos 1 mm de radio
+		TurnStock before = simulate_stock(p, st, tools, 8), after = simulate_stock(p, st, tools, 9);
+		CHECK_NEAR(before.area() - after.area(), 1 * 6.9);   // el desbaste arranca 1 mm de radio
+		TurnStock s = simulate_stock(p, st, tools);
+		print_messages(s);
+		CHECK(s.messages.empty());
+		CHECK(s.cut_off); CHECK(s.rings.size() == 1);
+		CHECK(has_vertex(s, 0, 12)); CHECK(has_vertex(s, -5.8, 12));   // la pieza terminada queda en X24
+
+		// Con el tubo cargado a mano manda lo cargado y deja de ser una estimación
+		p.stock.outer_diameter = 40;
+		p.stock.inner_diameter = 16;
+		StockDefinition manual = stock_from_path(p, tools);
+		CHECK(!manual.deduced); CHECK_NEAR(manual.outer_diameter, 40); CHECK_NEAR(manual.inner_diameter, 16);
+	}
+
+	// 14. La estimación contra un tubo conocido: P05A trae X110 / X70 en el encabezado; sin
+	//     mirarlo, lo estimado queda a menos de 0,5 mm y la pieza terminada es la misma
+	{
+		CncPath p = interpret_cnc(read_file(dir + "/P05A.NC"), FAGOR_8025);
+		TurnStock known = simulate_stock(p, stock_from_path(p, tools), tools);
+		p.stock = CncStock();
+		StockDefinition st = stock_from_path(p, tools);
+		CHECK(st.deduced);
+		CHECK(std::fabs(st.inner_diameter - 70) < 0.5); CHECK(std::fabs(st.outer_diameter - 110) < 0.5);
+		TurnStock s = simulate_stock(p, st, tools);
+		print_messages(s);
+		CHECK(s.messages.empty());
+		CHECK_NEAR(s.area(), known.area());
+	}
+
 	if (failures == 0) printf("OK: todos los tests del simulador de pieza pasaron\n");
 	return failures == 0 ? 0 : 1;
 }
